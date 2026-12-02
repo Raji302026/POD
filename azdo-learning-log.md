@@ -1623,3 +1623,29 @@ Problems and limits (honest):
 - I did not test whether ephemeral containers can be removed, who is allowed to add them, or whether a restricted Pod Security level blocks them.
 - My first attempt to read the target process list was lost because I deleted the namespace too early. I redid it with a fresh pod and the result was confirmed.
 - Single run on a one-node kind cluster with Kubernetes v1.37.0.
+
+## Module 57: Reviewing an Azure Pipelines Key Vault file
+
+Date: 2026-12-02
+
+What I did:
+- Read the practice pipeline azure-pipelines-practice/azure-pipelines-keyvault.yml, which reads two secrets from Key Vault and passes them to a deploy script. All names in it are placeholders.
+- Got a review of it. What it does well: the secrets filter names only two secrets, the secrets reach the script through env, and there are no real values in the file.
+- The review listed these weaker points: the deploy was a plain script step with no environment, so no approvals or history; the image was ubuntu-latest, which changes over time; the secrets were fetched for the whole job; there was no timeout; the service connection settings and the deploy script were not visible.
+- Applied five changes. Moved the steps into a deployment job tied to an environment named dev, pinned the image to ubuntu-24.04, set a 15 minute timeout, added an explicit checkout step, and set RunAsPreJob to false so the secrets are fetched only in the deploy steps.
+- Checked the new file with a YAML parser. The syntax is valid and the file is 29 lines.
+
+What I learned:
+- A deployment job tied to an environment makes approvals, checks and deployment history possible. A plain script step has none of these.
+- ubuntu-latest changes over time, so a pinned image version makes runs more repeatable.
+- Fetching secrets only in the steps that need them limits which steps can read them. Every step after the fetch, including third-party tasks, can see the values.
+- As far as I know, a deployment job does not check out the repo by itself, so a script that lives in the repo needs an explicit checkout step. I could not test this.
+- A valid YAML syntax does not mean Azure DevOps accepts the pipeline. The parser only checks the YAML, not the Azure Pipelines rules.
+
+Problems and limits (honest):
+- I did not run this pipeline. Azure DevOps is blocked from my Codespace, so none of the changes were tested there.
+- I did not write my own review first. I read the review I was given and then looked at the file, so I did not practice finding the problems myself.
+- I did not choose the changes myself either. The five changes were picked for me from the review list, and I applied them.
+- I did not check the service connection settings, the deploy script, or whether the environment named dev already exists or gets created on first run.
+- I did not validate the file against an Azure Pipelines schema, and I did not review the other three pipeline files in the folder.
+- The diff is large because moving the steps under stages changes the indentation of almost every line.
