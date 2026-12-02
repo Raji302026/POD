@@ -1649,3 +1649,30 @@ Problems and limits (honest):
 - I did not check the service connection settings, the deploy script, or whether the environment named dev already exists or gets created on first run.
 - I did not validate the file against an Azure Pipelines schema, and I did not review the other three pipeline files in the folder.
 - The diff is large because moving the steps under stages changes the indentation of almost every line.
+
+## Module 58: Kubernetes Services and DNS (headless, normal, ExternalName)
+
+Date: 2026-12-02
+
+What I did:
+- Created a StatefulSet with 2 pods (web-0, web-1) and a headless Service (clusterIP None) in a namespace called dns-lab.
+- Used a busybox test pod to look up names. nslookup web returned two addresses, the two pod IPs (10.244.0.6 and 10.244.0.7), not one Service IP.
+- Looked up per-pod names. The full names web-0.web.dns-lab.svc.cluster.local and web-1.web.dns-lab.svc.cluster.local returned the right pod IPs.
+- Created a normal Service (web-normal) for the same pods. It got one virtual IP (10.96.97.224) and its endpoints listed both pods.
+- Created an ExternalName Service (alias) pointing at web-0.web.dns-lab.svc.cluster.local. ping alias reached the web-0 pod IP.
+- Broke it on purpose: patched alias to point at web-9, which does not exist.
+- Cleaned up by deleting the namespace and checking that only system pods were left.
+
+What I learned:
+- A headless Service has no virtual IP. DNS returns the pod IPs directly, and a StatefulSet pod gets its own stable name (pod.service.namespace.svc.cluster.local).
+- A normal Service returns one virtual IP and does not create per-pod names. web-0.web-normal gave bad address.
+- A ClusterIP does not answer ping (100% loss) but traffic on the Service port works. A wget to port 80 got an HTTP 404 from the busybox web server, which proves the connection works.
+- An ExternalName Service is only a DNS alias with no IP of its own. Kubernetes accepted a patch to a name that does not exist, and the error only showed up when something tried to look it up (bad address). The Service object still existed.
+- busybox nslookup prints extra NXDOMAIN lines for search-domain guesses. The answer is the Name and Address lines at the top.
+
+Problems and limits (honest):
+- nslookup web-0.web (short name) gave NXDOMAIN, but ping web-0.web worked and the full name worked with nslookup. I think it is a busybox nslookup quirk with names that contain a dot. I did not confirm the exact reason.
+- Before the lab, kubectl get nodes first gave connection refused and then Forbidden after the kind container restart. It worked after waiting a short time. I think it was a startup delay, but I did not see the cause.
+- ExternalName was only tested against a name inside the cluster, not a real external site.
+- I did not check the wget to web-0.web (a per-pod HTTP request) and did not test StatefulSet pods being recreated with the same name and a new IP.
+- Predictions were not written down in every step.
