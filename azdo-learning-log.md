@@ -1595,3 +1595,31 @@ Problems and limits (honest):
 - The recovery test used one restart a couple of minutes after the failure. A different timing could behave differently. I also never confirmed from the answers that A, and only A, replied after the restart.
 - No database, so no virtual keys, budgets or per-key limits. The keys are fake and in a config file in a public repo, which is fine for a lab only.
 - Single run on a Codespace with Python 3.14.
+
+## Module 56: Debugging a pod without a shell using kubectl debug
+
+Date: 2026-11-27
+
+What I did:
+- Reused the kind cluster named config (Kubernetes v1.37.0) and made a namespace named debug-lab. Made a pod named nosh from the pause image, which has no shell. It showed 1/1 Running.
+- Tried kubectl exec with sh. It failed with an error saying the executable sh was not found in the path. The pod logs were empty.
+- Used kubectl debug to add a debug container with the busybox image to the running pod. The pod was not restarted (RESTARTS stayed 0) and the debug container showed up under the pod's ephemeral containers.
+- Ran kubectl debug again without the target option. The process list in the debug container showed only its own ps command and nothing from the pod's program.
+- Each kubectl debug run added one more debug container. After a few runs the pod listed three of them.
+- My first attempt to read the process list with the target option was lost, because I deleted the namespace before reading the logs. I made a fresh pod, added one debug container with the target option and read its log. The list showed the pause program as PID 1 (user 65535) and the debug container's own ps (root).
+- Deleted the namespace afterwards. No lab files were kept, because everything was done with kubectl commands.
+
+What I learned:
+- kubectl debug adds a temporary debug container to a running pod. It brings its own image, so I can debug a pod whose image has no shell without changing the pod or restarting it.
+- With the target option, the debug container shares the process space of the target container, and I could see the pod's own program (pause as PID 1). Without it, the debug container only saw its own processes.
+- The debug container is a separate container and can run as a different user. The pod's program ran as user 65535 and my debug container ran as root.
+- Every kubectl debug run adds another container to the pod. As far as I know, they cannot be removed until the pod is deleted, but I did not test that.
+- kubectl printed a warning that all commands and output from a debug session are recorded in the container logs, including any credentials typed in. Debug sessions need the same care as any shell on a production pod.
+
+Problems and limits (honest):
+- I used one image (busybox), one tiny pod and one cluster. I did not debug a real distroless application.
+- I did not try looking at the target container's files through its process, using network tools, or tracing system calls.
+- I did not try the copy mode (making a debuggable copy of a pod), debugging a node, or the debug profiles.
+- I did not test whether ephemeral containers can be removed, who is allowed to add them, or whether a restricted Pod Security level blocks them.
+- My first attempt to read the target process list was lost because I deleted the namespace too early. I redid it with a fresh pod and the result was confirmed.
+- Single run on a one-node kind cluster with Kubernetes v1.37.0.
