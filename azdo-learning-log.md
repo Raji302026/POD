@@ -1676,3 +1676,32 @@ Problems and limits (honest):
 - ExternalName was only tested against a name inside the cluster, not a real external site.
 - I did not check the wget to web-0.web (a per-pod HTTP request) and did not test StatefulSet pods being recreated with the same name and a new IP.
 - Predictions were not written down in every step.
+
+## Module 59: HPA under real request load, and scale-down timing (follow-up to Module 45)
+
+Date: 2026-12-03
+
+What I did:
+- Module 45 already covered HPA with a CPU-burning loop and a missing request. This lab repeated parts of it and added real traffic.
+- Checked that metrics-server was running and that kubectl top nodes returned numbers.
+- Created a Deployment (php-apache, image registry.k8s.io/hpa-example, CPU request 200m, limit 500m) and a Service in a namespace called hpa-lab.
+- Created an HPA with 1 to 4 replicas, a CPU target of 50 percent, and a scale-down stabilization window of 60 seconds.
+- Started a busybox pod that sent web requests to the Service in a loop. The Deployment grew from 1 pod to 3 and then to 4. At 3 pods each used about 200m CPU, which is about 100 percent of its request.
+- Deleted the load pod. The events showed 4 to 3 and then 3 to 1, 15 seconds apart.
+- Removed the resources section from the Deployment as a break step. This repeated Module 45.
+- Deleted the namespace and checked that it was gone.
+
+What I learned:
+- The rule is: desired pods = ceil(current pods x current CPU percent / target percent), capped by min and max replicas. At 3 pods and 100 percent against 50 percent, the answer is 6, so it stopped at the maximum of 4.
+- Under real requests, scale-up started about 25 to 40 seconds after the load began. Scale-down took about 3 minutes after the load was removed and went 4 to 3 to 1.
+- A brand-new pod first gave no metrics returned from resource metrics API, which was only metrics lag. The real cause, missing request for cpu, appeared about a minute later. Waiting before reading the message mattered.
+- kubectl top still showed CPU use for the pod after the request was removed. metrics-server and the HPA are two different things.
+
+Problems and limits (honest):
+- I started the lab before checking the log. Module 45 already covered HPA, and the files in hpa-practice were overwritten. I restored them from Git and kept today's files in hpa-load-practice.
+- The first pull request (112) merged the two YAML files without this log entry, because I skipped the check of the commit contents. This entry was added in a follow-up pull request.
+- I did not confirm that putting the request back restored autoscaling. The check showed unknown only about a minute after the fix, and I deleted the namespace before looking again. I am not sure the apply ran before that.
+- I saw the scale-up and scale-down steps in the HPA events and the pod list, not live in the watch.
+- The default scale-down wait is longer than the 60 seconds I set. I did not test the default.
+- Single node kind cluster, so no node scaling. Memory metrics, custom metrics and KEDA were not tried.
+- I did not write down predictions before every step.
