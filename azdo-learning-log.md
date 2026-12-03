@@ -1728,3 +1728,30 @@ Problems and limits (honest):
 - I did not see the runner version number in a log. I believe ubuntu-latest on GitHub is newer than v2.327.1, but I did not check it.
 - The run on main took 25 seconds and passed, but it is one run of a small lab workflow, not a real project.
 - I did not write down my own answer to why passing checks might not prove it is safe before checking it.
+
+## Module 61: Signing and verifying a container image with cosign
+
+Date: 2026-12-03
+
+What I did:
+- Installed cosign v3.1.6 from the GitHub releases page. The first run failed with permission denied until I made the file executable.
+- Started a local registry (registry:2) on port 5000 and pushed busybox as localhost:5000/lab/app:1.0.
+- The registry stored a different digest (66a6...) than Docker Hub (a7db...), because only the single-platform image was pushed. My docker inspect command showed the wrong digest, so I checked the digest with a request to the registry itself.
+- Created a key pair with a fake password in a folder outside the repo.
+- The first signing attempt used --tlog-upload=false from the help examples, and cosign 3 refused it. I made a signing config without the transparency log, using the recipe in the error message, and signing worked. The signature was stored in the same repository as a tag named after the digest.
+- Verified the image by digest and by tag with the public key. Both passed.
+- Tampered with the tag: pushed a different busybox under the same tag 1.0. Verifying by tag then failed with no signatures found, and verifying by the old digest still passed.
+- Deleted the registry container, the local tag and the key folder. git status was clean.
+
+What I learned:
+- A signature belongs to the image digest, not to the tag. A tag is only a label and can be moved to a different image, and then the new image has no signature.
+- In a Kubernetes manifest, referring to an image by digest is safer than by tag. Signing alone does not block anything. Something has to check the signature before the deploy, such as an admission policy.
+- Help text examples can be out of date. cosign 3 refused the flag shown in its own help, and the error message gave the way forward.
+- The digest in a local registry can differ from the Docker Hub digest. Check the digest from the registry itself before signing.
+
+Problems and limits (honest):
+- I did not see the result of verifying with a wrong key. The keys were deleted before I pasted that output, so that break step is not tested.
+- Signing and verifying skipped the transparency log, which is not a good practice for real use. The verify output still said the log existence was verified offline, and I did not find out why.
+- I did not try keyless signing, keys in a key vault, or any admission policy that blocks unsigned images in Kubernetes.
+- I downloaded cosign from the latest release without checking its checksum. The program is still installed on the Codespace.
+- I did not write down predictions in every step.
