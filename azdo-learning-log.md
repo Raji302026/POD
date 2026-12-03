@@ -1755,3 +1755,29 @@ Problems and limits (honest):
 - I did not try keyless signing, keys in a key vault, or any admission policy that blocks unsigned images in Kubernetes.
 - I downloaded cosign from the latest release without checking its checksum. The program is still installed on the Codespace.
 - I did not write down predictions in every step.
+
+## Module 62: Subnet planning and overlap checking with Python
+
+Date: 2026-12-03
+
+What I did:
+- Read about Azure networking basics (VNet and subnets, NSG rule priority, VNet peering not being transitive and needing non-overlapping ranges, private endpoints) and did a short quiz. This part was reading only, not tested in Azure.
+- Used the Python ipaddress module in the Codespace to count addresses, cut a /16 into /24 subnets and check whether ranges overlap.
+- Wrote network-practice/plan_check.py. It reads a text plan with one name and range per line, checks every pair for overlap, prints each clash, and exits with 1 if there is any.
+- Ran it on a clean plan of four ranges. Result: 0 overlaps and exit code 0.
+- Broke it on purpose by adding test 10.1.4.0/24 inside the app range 10.1.0.0/16. The script printed the clash and exited with 1.
+- Tried a second break with a malformed range that has host bits set (10.4.0.5/24), then removed it.
+- Restored the plan to the clean version before saving it.
+
+What I learned:
+- A range that sits inside another range overlaps with it, so a /24 inside a /16 clashes. This is the kind of mistake that makes a peering fail.
+- A plan kept as a text file can be checked by a small script, and a non-zero exit code can fail a pipeline step before anyone creates the networks.
+- Reading facts from the quiz: a lower NSG priority number is checked first, peering is not transitive, peered ranges must not overlap, and a private endpoint gives a service a private IP in my subnet.
+
+Problems and limits (honest):
+- No Azure subscription was used. Everything about NSG, peering and private endpoints is reading and quiz only, not tested.
+- I did not see the output of the ValueError run for the malformed range, so I do not know the exact error message.
+- I did not check the outputs of the address-count and subnet-listing commands in this session.
+- I believe Azure reserves 5 addresses in each subnet, but I did not look it up.
+- The script only checks overlap. It does not check that subnets fit inside their VNet range.
+- I did not write down predictions in every step.
