@@ -1750,7 +1750,7 @@ What I learned:
 - The digest in a local registry can differ from the Docker Hub digest. Check the digest from the registry itself before signing.
 
 Problems and limits (honest):
-- I did not see the result of verifying with a wrong key. The keys were deleted before I pasted that output, so that break step is not tested.
+- The wrong-key step was repeated later the same day with fresh keys. Verifying with the wrong public key failed with: no matching attestations, accepted signatures do not match threshold, Found 0, Expected 1. This differs from no signatures found, which I got when the tag was moved. It was one run only.
 - Signing and verifying skipped the transparency log, which is not a good practice for real use. The verify output still said the log existence was verified offline, and I did not find out why.
 - I did not try keyless signing, keys in a key vault, or any admission policy that blocks unsigned images in Kubernetes.
 - I downloaded cosign from the latest release without checking its checksum. The program is still installed on the Codespace.
