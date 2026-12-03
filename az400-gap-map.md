@@ -26,7 +26,7 @@ Marks are based on files in this repo. "Practiced" means a lab or workflow exist
 - Linux troubleshooting (disk usage, deleted files held open, runaway processes, kill vs kill -9; no systemd or journalctl practice)
 - Kustomize (base, overlays, patches; dev applied in kind, prod only printed)
 - StatefulSets, DaemonSets and Jobs (stable pod names and volumes, Job retries, one DaemonSet pod on a single node)
-- Networking basics (DNS, TCP refused vs timeout, TLS certificates; load balancers and 502/504 only read)
+- Networking basics (DNS, TCP refused vs timeout, TLS certificates; load balancers and 502/504 only read; subnet and CIDR overlap checking with a Python script; NSG, peering and private endpoints only read, no Azure subscription used)
 - Pipeline caching (GitHub Actions pip cache, cache hit proven in the logs, about 12 s down to 8 s on a small package set; Azure DevOps Cache task not tried)
 - Docker multi-stage builds (413MB single-stage vs 15.6MB multi-stage, Trivy findings down to zero with a newer Go toolchain and apk upgrade; base images not pinned by digest in the lab)
 - Ingress with Traefik in kind (path routing to two apps, 404 vs 503 behaviour; the NGINX ingress controller is retired so Traefik was used; host routing and TLS not tried)
