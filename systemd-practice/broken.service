@@ -1,0 +1,5 @@
+[Unit]
+Description=Broken path
+
+[Service]
+ExecStart=/usr/bin/does-not-exist
