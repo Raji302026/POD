@@ -1705,3 +1705,26 @@ Problems and limits (honest):
 - The default scale-down wait is longer than the 60 seconds I set. I did not test the default.
 - Single node kind cluster, so no node scaling. Memory metrics, custom metrics and KEDA were not tried.
 - I did not write down predictions before every step.
+
+## Module 60: Reviewing and merging a Dependabot update (setup-python 5 to 7)
+
+Date: 2026-12-03
+
+What I did:
+- Found the open Dependabot pull request (79) that bumped actions/setup-python from 5 to 7.
+- Searched the repo for where the action is used. Only caching-lab.yml uses it, on two lines, and both jobs run on ubuntu-latest.
+- Read the pull request diff. It changed exactly those two lines from v5 to v7 and nothing else.
+- Read the release notes for v6.0.0 and v7. The one breaking change was in v6: the action moved from Node 20 to Node 24, and the notes say the runner must be v2.327.1 or later.
+- Checked the pull request checks. All required checks passed, including the two caching-lab jobs that really run the action on the Dependabot branch.
+- Merged the pull request with squash and checked that the workflow ran again on main and passed.
+
+What I learned:
+- Passing checks only prove something if they run the changed line. Only the two caching-lab jobs used setup-python. The other checks (terraform, bicep, helm and so on) never touch it.
+- A major version bump of an action can change the Node version, and that can require a newer runner. For GitHub-hosted runners this is rarely a problem. For self-hosted runners it needs a check first.
+- Reading the diff first (two lines only) and the release notes before merging is a small habit that makes a Dependabot pull request safe to merge.
+
+Problems and limits (honest):
+- I read the release notes from mirror pages and a copy of the README, not from the github.com release page itself. I did not read the v7.0.0 release page, only the v7 README.
+- I did not see the runner version number in a log. I believe ubuntu-latest on GitHub is newer than v2.327.1, but I did not check it.
+- The run on main took 25 seconds and passed, but it is one run of a small lab workflow, not a real project.
+- I did not write down my own answer to why passing checks might not prove it is safe before checking it.
