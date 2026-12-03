@@ -1781,3 +1781,30 @@ Problems and limits (honest):
 - I believe Azure reserves 5 addresses in each subnet, but I did not look it up.
 - The script only checks overlap. It does not check that subnets fit inside their VNet range.
 - I did not write down predictions in every step.
+
+## Module 63: systemd in a container (units, status, journalctl, restart limits)
+
+Date: 2026-12-03
+
+What I did:
+- Checked the Codespace first. Process 1 is docker-init and the systemctl there is only a wrapper that says systemd is not running, so I could not practice on it directly.
+- Built an Ubuntu 24.04 image with systemd and ran it as a container. The first runs exited silently with code 255. Adding a terminal (-t) and debug logging showed the reason: it could not mount tmpfs on /run/lock. Mounting /run/lock myself fixed it.
+- systemctl is-system-running said degraded. systemctl --failed showed one failed unit, systemd-resolved. Its log said it failed to keep CAP_SYS_ADMIN, with exit status 217/USER, and then hit the restart limit.
+- Wrote a small service (ticker) that prints a line every 5 seconds. Started it, read its status and its journal. It showed active (running) and a tick every 5 seconds, but it was only started, not enabled.
+- Wrote a crasher service with Restart=on-failure and RestartSec=1. It restarted once per second, and after 5 restarts systemd stopped with Start request repeated too quickly.
+- Also wrote a unit with a program path that does not exist. I did not see its output.
+- Removed the container and the image.
+
+What I learned:
+- degraded means the system is up but at least one unit failed. systemctl --failed lists them, systemctl status shows the reason, and journalctl -u NAME shows the log of one unit.
+- Exit status 217/USER and the message about CAP_SYS_ADMIN meant the service needed a permission the container did not give it. The log line named the cause directly.
+- systemd limits restarts. After 5 starts in a short time it stops and the unit stays failed, so a crashing service does not loop forever.
+- start runs a unit now, and enable makes it start at boot. The ticker was disabled, and a unit with no Install section (the crasher) shows static and cannot be enabled.
+- docker logs without a terminal showed nothing. Adding -t and a debug log level made systemd print its reason. I also learned that docker logs prints errors on stderr, so a pipe to tail misses them unless I add 2>&1.
+
+Problems and limits (honest):
+- This ran in a container with some mounts loosened, not on a real server. The journal here lives in memory, and real servers differ.
+- I did not see the output of the broken-path unit, so I do not know its exact status code.
+- I did not fix the systemd-resolved failure, and I did not use --privileged or add CAP_SYS_ADMIN.
+- I did not test enabling a service at boot, timers, or editing a unit with drop-in files.
+- I did not write down predictions in every step.

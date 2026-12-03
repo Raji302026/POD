@@ -1,0 +1,8 @@
+[Unit]
+Description=Lab ticker
+
+[Service]
+ExecStart=/bin/sh -c 'while true; do echo tick; sleep 5; done'
+
+[Install]
+WantedBy=multi-user.target
