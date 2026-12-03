@@ -18,6 +18,7 @@ Marks are based on files in this repo. "Practiced" means a lab or workflow exist
 - Policy as code (Conftest/OPA)
 - Image hardening and scanning (Trivy)
 - SBOM generation and scanning (CycloneDX via Trivy, trivy sbom)
+- Image signing and verification (cosign key pair against a local registry: sign by digest, verify by digest and by tag, a moved tag has no signature; transparency log skipped, no admission policy, wrong-key step not observed)
 - Kubernetes RBAC (Role, RoleBinding, ClusterRoleBinding, built-in view role, scope, kubectl auth can-i --as: a cluster binding survived deleting its namespace; custom ClusterRole, a real pod using a service account token and Azure RBAC not tried)
 - Blue/green releases (Service selector switching between slot-labelled Deployments in kind, not Helm)
 - Advanced Git (rebase, cherry-pick, reflog recovery, conflict resolution, in a practice repo)
