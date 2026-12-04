@@ -1833,5 +1833,5 @@ Problems and limits (honest):
 - This is a single node kind cluster, so there is no multi-member etcd, no leader election between members and no backup schedule.
 - I did not see the output of the snapshot save command or of a snapshot status check. I know the save worked because the file existed with the expected size.
 - The count of 14 matches for the namespace name was not explained.
-- A namespace called dns-labs exists that I did not create in these labs, and I did not look into it.
+- A namespace called dns-labs existed, created on 2026-12-02 at about the time of the DNS lab, probably by a typo of dns-lab. I deleted it without looking at what was inside, so I cannot say it was empty.
 - I did not write down predictions in every step.
