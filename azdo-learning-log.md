@@ -1808,3 +1808,30 @@ Problems and limits (honest):
 - I did not fix the systemd-resolved failure, and I did not use --privileged or add CAP_SYS_ADMIN.
 - I did not test enabling a service at boot, timers, or editing a unit with drop-in files.
 - I did not write down predictions in every step.
+
+## Module 64: etcd health, snapshot and what is stored (kind, read-only)
+
+Date: 2026-12-04
+
+What I did:
+- Checked that the etcd pod was running and that etcdctl 3.7.0 was available inside it.
+- Checked etcd health and status using the client certificates from the kubeadm folder. The status table showed a database size of 12 MB with 1.5 MB in use (88 percent not in use), a 2.1 GB quota, and that this single node is the leader.
+- Took a snapshot with etcdctl snapshot save into the etcd folder on the node, copied it to a folder outside the repo with docker cp (about 12 MB) and listed only the keys under /registry/namespaces, not any values.
+- Created a namespace called snap-test. The snapshot taken before it had 0 matches for the name, and a second snapshot taken after it had 14.
+- Broke it on purpose by running the health check without a client certificate. It failed with tls: certificate required and reported the cluster as unhealthy.
+- Deleted the namespace, the two snapshot files on the node and my local copy.
+
+What I learned:
+- etcd is where Kubernetes keeps all of its objects. Each object is a key under /registry, for example one key for every namespace.
+- A snapshot is a copy of the state at one moment. It does not change afterwards, so a namespace created later was not in it.
+- etcd needs a client certificate (mutual TLS). Without one, the tool said unhealthy, but the cluster was fine. It only could not log in, so I should read the error lines above that message.
+- A snapshot contains everything including Secrets, and Secrets are not encrypted in etcd unless encryption at rest is set up. It must stay out of Git and be deleted after the lab.
+- A database can have a lot of free space inside it (88 percent here), and defragmentation is what reclaims it. The quota is 2.1 GB, and an etcd that reaches it stops accepting writes.
+
+Problems and limits (honest):
+- I did not do a restore. Restoring on a running cluster is risky, and I would only try it on a throwaway cluster, so the part that matters most in a real recovery is not practiced.
+- This is a single node kind cluster, so there is no multi-member etcd, no leader election between members and no backup schedule.
+- I did not see the output of the snapshot save command or of a snapshot status check. I know the save worked because the file existed with the expected size.
+- The count of 14 matches for the namespace name was not explained.
+- A namespace called dns-labs exists that I did not create in these labs, and I did not look into it.
+- I did not write down predictions in every step.
