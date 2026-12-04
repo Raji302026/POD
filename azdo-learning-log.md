@@ -1882,3 +1882,33 @@ Problems and limits (honest):
 - I could not read the kernel message in this Codespace because dmesg is not permitted, so I did not see the kernel log line about the kill.
 - I did not try a memory limit on a systemd service or a normal process, or see how the OOM killer chooses between processes on a host.
 - I did not write down my prediction before the run.
+
+## Module 67: Kubernetes QoS classes and CPU throttling in kind
+
+Date: 2026-12-04
+
+What I did:
+- Followed up Module 43, which only saw Burstable pods. Made a namespace qos-lab in the kind cluster and wrote qos-practice/qos.yaml with three busybox pods: g (requests equal to limits), b (requests only) and e (nothing set).
+- Read the QoS class of each pod with a custom-columns query. g was Guaranteed, b was Burstable and e was BestEffort.
+- Wrote qos-practice/burn.yaml with two pods that run a busy loop: burn-limited (CPU request 50m, limit 100m) and burn-free (CPU request 50m, no limit).
+- Read /sys/fs/cgroup/cpu.stat inside both pods. burn-limited showed nr_periods 184, nr_throttled 153 and throttled_usec about 6.9 seconds. burn-free showed 0 for all three, and it used about 26 seconds of CPU against about 1.9 seconds for burn-limited.
+- Break it on purpose: made burn-tiny (request and limit 10m, qos-practice/burn-tiny.yaml). It showed nr_periods 166 and nr_throttled 156, about 94% throttled, against about 83% for the 100m pod.
+- Checked that all three burn pods stayed Running with 0 restarts.
+- Deleted the namespace and checked that it was NotFound and that no burn pods were left.
+
+What I learned:
+- The QoS class comes only from requests and limits. Guaranteed needs requests equal to limits for CPU and memory, Burstable has some request or limit, BestEffort has none.
+- A CPU limit makes the kernel pause the container when it uses its whole quota. The pod is not killed and does not restart. A memory limit kills it (Module 66).
+- cpu.stat in the container cgroup shows throttling directly. A higher nr_throttled share means more waiting.
+- A tighter limit gave a higher throttled share and about 1 percent of a core used for 10m.
+- A pod with no CPU limit was never throttled and used a full core of the busy loop.
+
+Problems and limits (honest):
+- I did not write down predictions before the runs.
+- I did not see the line counts of the three yaml files, so I do not know they matched the expected counts.
+- The first time I read the burn pods, they did not exist because I skipped creating the file and the apply. I redid the steps in order.
+- kubectl top did not show the burn pods when I first ran it (metrics lag). I did not see a later kubectl top for them, so the CPU numbers come only from cpu.stat.
+- I read the throttled share as nr_throttled out of nr_periods. I did not confirm the period length in this lab, so the link to the 10 percent of a core figure is a likely reading, not a checked one.
+- I did not try eviction under real memory pressure, a LimitRange, or how Guaranteed and BestEffort pods are treated by the kubelet. Only the class labels and throttling were tested.
+- This was a single kind node with busybox, not a production cluster, and I did not test real Azure DevOps agents or AKS.
+- Pressing Ctrl+C stopped the wait for the namespace delete. I checked again and the namespace was gone.
