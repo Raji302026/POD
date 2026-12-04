@@ -1835,3 +1835,27 @@ Problems and limits (honest):
 - The count of 14 matches for the namespace name was not explained.
 - A namespace called dns-labs existed, created on 2026-12-02 at about the time of the DNS lab, probably by a typo of dns-lab. I deleted it without looking at what was inside, so I cannot say it was empty.
 - I did not write down predictions in every step.
+
+## Module 65: Finding who uses a port with ss and lsof
+
+Date: 2026-12-04
+
+What I did:
+- Checked that ss and lsof were installed, then started a small Python web server on 127.0.0.1 port 8099 in the background and confirmed it answered with HTTP 200.
+- Used ss -ltnp and lsof -i :8099 to find the process listening on the port. Both showed the same process ID and the same socket.
+- Broke it on purpose by starting a second server on the same port. It failed with OSError Errno 98, Address already in use.
+- Found the owner of the port with ss, stopped it with a normal kill (no -9), and checked that the port was free again.
+- Started a new server on the same port to show that it can be reused, then stopped it and deleted the lab folder.
+
+What I learned:
+- ss -ltnp shows listening TCP sockets with the owning process. lsof -i :PORT shows the same from the file side, because a socket is a file for the process (the FD column).
+- Only one process can listen on a given address and port. A second one fails with Address already in use, and the fix is to find the owner, not to retry.
+- kill sends SIGTERM, the polite stop. The server ended and the port was free again right after, so kill -9 was not needed.
+- With the long Python traceback, the last line is the real error. The lines above it are the call chain.
+- It is easy to swap digits in a PID. I typed 30802 instead of 32802 and got No such process, so I copy the PID from the ss output.
+
+Problems and limits (honest):
+- I did not see the first stop of the original server in this session. The port was free afterwards because a new server could start on it.
+- This was a local test server on 127.0.0.1 only. I did not look at connections from other machines, firewall rules, or ports on a real server.
+- I did not try the OOM killer, which my earlier module also listed as not tried.
+- I did not write down predictions in every step.
