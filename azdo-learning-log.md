@@ -1912,3 +1912,33 @@ Problems and limits (honest):
 - I did not try eviction under real memory pressure, a LimitRange, or how Guaranteed and BestEffort pods are treated by the kubelet. Only the class labels and throttling were tested.
 - This was a single kind node with busybox, not a production cluster, and I did not test real Azure DevOps agents or AKS.
 - Pressing Ctrl+C stopped the wait for the namespace delete. I checked again and the namespace was gone.
+
+## Module 68: Kubernetes LimitRange and ResourceQuota in kind
+
+Date: 2026-12-04
+
+What I did:
+- Made a namespace quota-lab and wrote quota-practice/limitrange.yaml: a LimitRange with default requests of 50m CPU and 32Mi memory, default limits of 100m and 64Mi, and a maximum of 200m and 128Mi per container.
+- Created a pod (plain) with no resources set. It got the defaults put in: requests 50m and 32Mi, limits 100m and 64Mi. Its QoS class was Burstable.
+- Break it on purpose: tried a pod (big, quota-practice/big.yaml) with a CPU limit of 500m. The API server refused it with "maximum cpu usage per Container is 200m, but limit is 500m". The pod did not exist afterwards.
+- Added a ResourceQuota (quota-practice/quota.yaml) with requests.cpu 100m and 5 pods. It counted the pod that already existed: 1 pod and 50m used.
+- Created a second pod (two), which used up the 100m. A third pod (three) was refused with "exceeded quota: rq, requested: requests.cpu=50m, used: requests.cpu=100m, limited: requests.cpu=100m".
+- Checked that only plain and two existed, and that the quota showed 2 of 5 pods and 100m of 100m.
+- Deleted the namespace and checked that it was NotFound and that no pods were left.
+
+What I learned:
+- A LimitRange fills in default requests and limits for containers that set none, and the pod gets them when it is created. Here that made the pod Burstable.
+- A LimitRange maximum rejects a pod at creation. The pod object is never made, which is different from Pending with Insufficient cpu, where the pod exists but cannot be scheduled.
+- A ResourceQuota caps the total requests in a namespace, and it counts pods that were already running.
+- A pod over the quota is also refused at creation, and the error shows what was requested, used and limited.
+- The default request of 50m from the LimitRange is what each pod counted against the quota.
+
+Problems and limits (honest):
+- I did not write down predictions before the runs.
+- I did not see the wc -l output for limitrange.yaml. The counts for big.yaml (13) and quota.yaml (9) were as expected.
+- I did not test a pod with no requests in a namespace that has a quota but no LimitRange. I expect it to be refused, but I did not see it.
+- I did not try the memory side of the quota, a minimum in the LimitRange, limit to request ratios, or object count quotas other than pods.
+- I did not check what happens to a running pod when the quota is lowered afterwards.
+- This was a single kind node with busybox, not a production cluster, and I did not test real Azure DevOps agents or AKS.
+- Pressing Ctrl+C stopped the wait for the namespace delete. The first cleanup check was a garbled paste, so I repeated it before trusting it.
+- Cleanup was confirmed only by the namespace being NotFound and no leftover pods.
