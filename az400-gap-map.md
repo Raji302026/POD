@@ -23,7 +23,7 @@ Marks are based on files in this repo. "Practiced" means a lab or workflow exist
 - Blue/green releases (Service selector switching between slot-labelled Deployments in kind, not Helm)
 - Advanced Git (rebase, cherry-pick, reflog recovery, conflict resolution, in a practice repo)
 - ConfigMaps and Secrets (env vars vs mounted files, a Secret is only base64, missing-Secret failure)
-- Linux troubleshooting (disk usage, deleted files held open, runaway processes, kill vs kill -9; systemd units, systemctl status and journalctl practiced only in a container, not on a real server)
+- Linux troubleshooting (disk usage, deleted files held open, runaway processes, kill vs kill -9; finding a port owner with ss and lsof (a local test server); systemd units, systemctl status and journalctl practiced only in a container, not on a real server)
 - Kustomize (base, overlays, patches; dev applied in kind, prod only printed)
 - StatefulSets, DaemonSets and Jobs (stable pod names and volumes, Job retries, one DaemonSet pod on a single node)
 - Networking basics (DNS, TCP refused vs timeout, TLS certificates; load balancers and 502/504 only read; subnet and CIDR overlap checking with a Python script; NSG, peering and private endpoints only read, no Azure subscription used)
