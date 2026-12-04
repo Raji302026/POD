@@ -1859,3 +1859,26 @@ Problems and limits (honest):
 - This was a local test server on 127.0.0.1 only. I did not look at connections from other machines, firewall rules, or ports on a real server.
 - I did not try the OOM killer, which my earlier module also listed as not tried.
 - I did not write down predictions in every step.
+
+## Module 66: The Linux OOM killer seen from Docker (memory limit and exit 137)
+
+Date: 2026-12-04
+
+What I did:
+- Checked the log first. Module 43 covered OOMKilled in Kubernetes, but the Linux and Docker side was marked not tried. Docker had about 8.3 GB of memory and cgroup version 2.
+- Ran a Python program that fills about 200 MB of memory in a container with a 300 MB limit. It printed allocated and exited with code 0.
+- Ran the same program with a 50 MB limit and swap set equal to the limit. The container exited with code 137, and docker inspect showed OOMKilled true.
+- Tried to read the kernel log with dmesg. It said operation not permitted.
+- Removed the test container.
+
+What I learned:
+- A memory limit is enforced by the Linux kernel. When a process goes over it, the kernel kills the process, and it does not slow down or get a gentle error.
+- Exit code 137 means 128 plus signal 9 (SIGKILL). docker inspect shows the proof with OOMKilled true. Exit 137 alone could also come from a manual kill -9.
+- The same program works with a bigger limit, so the program is fine and the limit is what decides.
+- Setting swap equal to the limit stopped swap from hiding the problem.
+
+Problems and limits (honest):
+- I did not see the output of the 50 MB run on screen. I know the result from docker ps and docker inspect, which showed exit 137 and OOMKilled true.
+- I could not read the kernel message in this Codespace because dmesg is not permitted, so I did not see the kernel log line about the kill.
+- I did not try a memory limit on a systemd service or a normal process, or see how the OOM killer chooses between processes on a host.
+- I did not write down my prediction before the run.
