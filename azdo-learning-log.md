@@ -1968,3 +1968,31 @@ Problems and limits (honest):
 - The exit code 2 for ls is from GNU ls on this Codespace. Other systems may differ.
 - I did not test set -e inside if conditions, functions or subshells, the || true escape, trap, PowerShell error handling, or what a real Azure DevOps Bash task does with these options. I only ran the scripts in a Codespace terminal.
 - A separate permissions lab in /tmp was started and left unfinished, and nothing from it is in the repo.
+
+## Module 70: git stash and git bisect in a scratch repo
+
+Date: 2026-12-09
+
+What I did:
+- Made a scratch repo in /tmp/git-lab, outside the POD repo, and used git -C for every command. It had one commit. I made an uncommitted change to notes.txt and an untracked file new.txt.
+- git stash saved the change and git stash list showed stash@{0}. git stash pop brought notes.txt back and dropped the stash entry. A second stash pop said "No stash entries found".
+- git stash -u also stashed the untracked new.txt: status was empty and ls showed only notes.txt. A plain git stash left new.txt in place, and status showed ?? new.txt.
+- Made a second scratch repo, /tmp/bisect-lab, with 8 commits where commit 5 added a BUG line that stayed in every later commit. Wrote a small test script outside the repo that exits 1 if app.txt contains BUG.
+- Ran git bisect start, bad HEAD, good HEAD~7 and then bisect run. Git tested commits 4, 6 and 5 and named commit 5 as the first bad commit.
+- Break it on purpose: before git bisect reset the status said "HEAD detached at 16c4a32" and "You are currently bisecting". After the reset it said "On branch main" and a clean working tree.
+- Deleted both scratch repos and the script and checked that they were gone.
+
+What I learned:
+- git stash saves uncommitted changes to tracked files and puts the working tree back to the last commit. stash pop restores them and removes the stash entry.
+- A plain git stash leaves untracked files alone. git stash -u includes them.
+- git bisect does a binary search between a good and a bad commit, so 8 commits needed only 3 tests.
+- bisect run needs a test script that exits 0 for a good commit and non-zero for a bad one.
+- Bisect leaves the repo on a detached HEAD until git bisect reset is run.
+
+Problems and limits (honest):
+- I did not show written predictions before the runs.
+- I did not see the output of the 8-commit loop or git log --oneline. The first part of the stash run was also missing from my paste, so I repeated the plain stash and stash -u checks.
+- I did not try a stash that conflicts on pop, named stashes (git stash push -m), stash apply, stash drop, or using a stash on another branch.
+- I did not try bisect on a real project where the test needs a build, git bisect skip, or a manual bisect with good and bad typed one commit at a time.
+- This was done in scratch repos in a Codespace, not in a pull request or a real Azure DevOps repo.
+- Cleanup was confirmed by ls showing No such file or directory for the three scratch paths.
