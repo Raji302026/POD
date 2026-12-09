@@ -1942,3 +1942,29 @@ Problems and limits (honest):
 - This was a single kind node with busybox, not a production cluster, and I did not test real Azure DevOps agents or AKS.
 - Pressing Ctrl+C stopped the wait for the namespace delete. The first cleanup check was a garbled paste, so I repeated it before trusting it.
 - Cleanup was confirmed only by the namespace being NotFound and no leftover pods.
+
+## Module 69: Bash scripts that fail properly (set -e, set -u, pipefail)
+
+Date: 2026-12-09
+
+What I did:
+- Wrote bash-practice/step.sh: ls on a folder that does not exist, then two echo lines. ls returned exit code 2, the script still printed step 2 and step 3, and the whole script returned exit code 0.
+- Wrote step-strict.sh with set -e. It stopped after the failed ls, did not print the next line, and returned exit code 2.
+- vars.sh used an unset variable in a path. It printed "would clean: /tmp/bash-lab-" with nothing after the dash and returned 0. vars-strict.sh with set -u stopped with "ENVIRONMENT: unbound variable" and exit code 1. These scripts only print, nothing was deleted.
+- pipe.sh ran ls on a missing folder piped into wc -l. It printed 0 and the pipeline exit code was 0. pipe-strict.sh with set -o pipefail printed 0 and then exit code 2.
+- Break it on purpose: final.sh with set -euo pipefail and the failing pipe. It printed step 1 and 0, did not print step 2, and returned exit code 2.
+- I ran every script with bash file, so I did not need chmod.
+
+What I learned:
+- A script returns the exit code of its last command, so it can return 0 even when an earlier command failed. A pipeline step can show green for this reason.
+- set -e stops the script at the first failing command and returns that command's exit code.
+- set -u stops on an unset variable. Without it the variable is silently empty, which is dangerous in a path used with a delete command.
+- A pipe returns only the exit code of its last command unless set -o pipefail is on.
+- set -euo pipefail together looks like a sensible first line for a pipeline script. That is general knowledge, I did not test it in a real pipeline.
+
+Problems and limits (honest):
+- I did not show written predictions before the runs.
+- I did not see the wc -l output for vars.sh and vars-strict.sh. The other line counts were as expected.
+- The exit code 2 for ls is from GNU ls on this Codespace. Other systems may differ.
+- I did not test set -e inside if conditions, functions or subshells, the || true escape, trap, PowerShell error handling, or what a real Azure DevOps Bash task does with these options. I only ran the scripts in a Codespace terminal.
+- A separate permissions lab in /tmp was started and left unfinished, and nothing from it is in the repo.
