@@ -1996,3 +1996,30 @@ Problems and limits (honest):
 - I did not try bisect on a real project where the test needs a build, git bisect skip, or a manual bisect with good and bad typed one commit at a time.
 - This was done in scratch repos in a Codespace, not in a pull request or a real Azure DevOps repo.
 - Cleanup was confirmed by ls showing No such file or directory for the three scratch paths.
+
+## Module 71: git interactive rebase (fixup) in a scratch repo
+
+Date: 2026-12-09
+
+What I did:
+- Made a scratch repo in /tmp/rebase-lab, outside the POD repo, and used git -C for every command. It had 6 commits: initial commit, add notes, two typo fix commits, add feature and fix feature.
+- Ran git rebase -i HEAD~5 with GIT_SEQUENCE_EDITOR changing lines 2, 3 and 5 of the to-do list from pick to fixup. The repo went from 6 commits to 3: add feature, add notes and initial commit. notes.txt and feature.txt kept all their lines.
+- Compared the IDs using ORIG_HEAD and the reflog. The initial commit kept its ID (9f737e1). add notes changed from 688087e to a9680d0, and add feature from 1a5a1d5 to f8033c7. The old tip a1787e3 was still in ORIG_HEAD and the reflog.
+- A rebase run with cat as the editor changed nothing: the reflog showed a start and a finish on the same commit a1787e3.
+- Break it on purpose: changed pick to pik in the to-do list. Git said "invalid command 'pik'" and left the repo in "interactive rebase in progress" with 2 commands remaining. git rebase --abort put it back on main with a clean tree and the same 3 commits.
+- The first scratch repo was gone before I could look at its reflog (cause not confirmed), so I rebuilt it and ran the rebase again. The IDs above are from that second run.
+- Deleted the scratch repo and checked that it was gone.
+
+What I learned:
+- An interactive rebase opens a to-do list of commits, oldest first. pick keeps a commit, and fixup melds it into the commit above it and drops its message.
+- GIT_SEQUENCE_EDITOR lets a command edit the to-do list, so a rebase can run without opening an editor.
+- A rebase makes new commits. The commits after the changed point get new IDs and the ones before keep theirs, which is why commits that others already have should not be rebased.
+- The old commits stay reachable through ORIG_HEAD and the reflog, so the old history can be found again. I did not restore it.
+- A bad line in the to-do list stops the rebase before anything is changed, and git rebase --abort returns to the old state.
+
+Problems and limits (honest):
+- I did not show written predictions before the runs.
+- I did not see the 6-commit git log from before the rebase in the second run, or the to-do list printed by the cat run. The ORIG_HEAD output gave the same before-history.
+- I did not try reword, edit, drop or reordering lines, a conflict during a rebase, rebase --continue, or git pull --rebase.
+- I did not restore the old history from the reflog after the rebase.
+- This was done in scratch repos without a remote. I did not rebase a branch that was pushed or force push, and did not test a pull request or a real Azure DevOps repo.
