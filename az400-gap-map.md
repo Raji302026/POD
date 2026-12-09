@@ -21,7 +21,7 @@ Marks are based on files in this repo. "Practiced" means a lab or workflow exist
 - Image signing and verification (cosign key pair against a local registry: sign by digest, verify by digest and by tag, a moved tag has no signature; transparency log skipped, no admission policy, wrong-key step not observed)
 - Kubernetes RBAC (Role, RoleBinding, ClusterRoleBinding, built-in view role, scope, kubectl auth can-i --as: a cluster binding survived deleting its namespace; custom ClusterRole, a real pod using a service account token and Azure RBAC not tried)
 - Blue/green releases (Service selector switching between slot-labelled Deployments in kind, not Helm)
-- Advanced Git (rebase, cherry-pick, reflog recovery, conflict resolution, in a practice repo)
+- Advanced Git (rebase, cherry-pick, reflog recovery, conflict resolution, git stash with and without -u, git bisect run with a test script, all in practice repos; interactive rebase not tried)
 - ConfigMaps and Secrets (env vars vs mounted files, a Secret is only base64, missing-Secret failure)
 - Linux troubleshooting (disk usage, deleted files held open, runaway processes, kill vs kill -9; finding a port owner with ss and lsof (a local test server); the OOM killer through a Docker memory limit (exit 137, kernel log not readable); systemd units, systemctl status and journalctl practiced only in a container, not on a real server; bash strict mode with set -e, set -u and pipefail tried in a terminal only, not in a real pipeline)
 - Kustomize (base, overlays, patches; dev applied in kind, prod only printed)
