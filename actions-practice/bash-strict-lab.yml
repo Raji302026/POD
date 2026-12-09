@@ -1,0 +1,30 @@
+name: bash-strict-lab
+on:
+  push:
+    branches: [bash-strict-lab]
+permissions:
+  contents: read
+jobs:
+  default-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hidden failure in a pipe
+        run: |
+          set -o pipefail
+          ls /does-not-exist 2>/dev/null | wc -l
+          echo "step finished"
+  explicit-bash:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Same pipe with shell bash
+        shell: bash
+        run: |
+          ls /does-not-exist 2>/dev/null | wc -l
+          echo "step finished"
+  stop-on-first-error:
+    runs-on: ubuntu-latest
+    steps:
+      - name: False then echo
+        run: |
+          false
+          echo "this line should not print"

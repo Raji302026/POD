@@ -2023,3 +2023,29 @@ Problems and limits (honest):
 - I did not try reword, edit, drop or reordering lines, a conflict during a rebase, rebase --continue, or git pull --rebase.
 - I did not restore the old history from the reflog after the rebase.
 - This was done in scratch repos without a remote. I did not rebase a branch that was pushed or force push, and did not test a pull request or a real Azure DevOps repo.
+
+## Module 72: bash strict mode in a real GitHub Actions workflow
+
+Date: 2026-12-09
+
+What I did:
+- Made a throwaway branch, bash-strict-lab, with a workflow that runs only on pushes to that branch (no secrets, no third-party actions, contents: read). It had three jobs: default-shell (a failing pipe, ls /does-not-exist piped into wc -l, with no shell line), explicit-bash (the same pipe with shell: bash) and stop-on-first-error (false, then an echo).
+- In the first run default-shell passed and printed "step finished". explicit-bash failed with exit code 2. stop-on-first-error failed with exit code 1, and its echo did not print.
+- The logs showed the shell flags: the two steps with no shell line used "bash -e {0}", and the explicit shell: bash step used "bash --noprofile --norc -e -o pipefail {0}".
+- Break it on purpose and fix: added set -o pipefail as the first line of the default-shell script. In the second run all three jobs failed, default-shell with exit code 2, and no "step finished" line printed.
+- Saved a copy of the workflow as actions-practice/bash-strict-lab.yml (30 lines), outside .github/workflows so it does not run.
+- Deleted the lab branch locally and on GitHub without merging it, and checked that git ls-remote printed nothing and no lab workflow was left in .github/workflows.
+
+What I learned:
+- In a GitHub Actions run step with no shell line, bash runs with -e only. A failing command on its own line stops the step, but a failing command on the left of a pipe does not.
+- shell: bash adds pipefail, so the same pipe fails the step. Adding set -o pipefail inside the script gives the same result.
+- The annotation shows the exit code of the failed step: 2 for the failing ls in the pipe and 1 for false.
+- A workflow that only triggers on its own branch can be tried without touching main, and the branch can be deleted afterwards.
+- This matches Module 69, now seen in real workflow logs.
+
+Problems and limits (honest):
+- I did not show written predictions before the runs.
+- I only tested ubuntu-latest and the default bash shell. I did not test PowerShell, Windows runners, sh, or a defaults.run.shell setting.
+- I did not test set -u, trap or || true in the workflow, or what the Azure DevOps Bash task does with these options. The Azure DevOps behavior is still untested.
+- The two runs stay in the Actions history, and I did not delete them.
+- The lab branch and its two commits were deleted, so the only saved copy of the workflow is the file in actions-practice/.
