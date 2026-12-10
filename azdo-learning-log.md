@@ -2265,3 +2265,27 @@ Problems and limits (honest):
 - The default workspace was left with a 181-byte terraform.tfstate that has no resources, and the terraform.tfstate.d folder stayed behind empty. I did not find out why the file was written.
 - I did not try a remote backend, state locking, a tfvars file for each workspace, or separate folders for each environment as an alternative to workspaces.
 - Only the built-in terraform_data resource and local state were used.
+
+## Module 81: Terraform state locking with the local backend
+
+Date: 2026-12-10
+
+What I did:
+- Wrote tf-lock-practice/main.tf (11 lines): a local backend with the state path state/lab.tfstate and one terraform_data resource with a local-exec provisioner that sleeps 30 seconds. I added a .gitignore (4 lines) that covers the state folder. fmt -check exited 0, init and validate succeeded, and the state path was ignored.
+- Started an apply in the background and ran a normal plan while it was running. The plan failed with "Error acquiring the state lock" and "resource temporarily unavailable". The lock info showed an ID, the path, the operation OperationTypeApply and the user and host that held it.
+- Ran plan -lock=false during the same apply. It succeeded and said "Plan: 1 to add" even though the resource was being created, so it planned against a state that did not yet show it.
+- The apply finished with 1 added. The state was in state/lab.tfstate, with no terraform.tfstate in the folder and no leftover lock file. A file .terraform/terraform.tfstate also exists, which I did not open.
+- Destroyed the resource (state list showed 0) and deleted the scratch log. The destroy also created a lab.tfstate.backup file.
+
+What I learned:
+- The local backend locks the state while a command that writes state is running, and a second command fails with the lock details.
+- -lock=false skips that check. The plan I got during the apply was based on a state that did not yet include the resource being created, so it is unsafe to use while another run is active.
+- The lock info says who holds the lock and for which operation, which helps decide whether to wait or to investigate.
+- A backend block decides where state is stored, here state/lab.tfstate instead of terraform.tfstate in the folder.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not try terraform force-unlock, a lock left behind by a killed process, init -migrate-state, or a remote backend. There is no Azure access, so the Azure storage backend was not tested.
+- I ran the lock test once and did not time how long the second command took to fail.
+- Only the built-in terraform_data resource with a local-exec sleep was used, so there were no real resources.
+- I did not open .terraform/terraform.tfstate. I believe it holds the backend settings, but I did not check.
