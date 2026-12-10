@@ -2135,3 +2135,31 @@ Problems and limits (honest):
 - The Flask code, the hits table and the 500 on a database failure never ran, so none of it is tested.
 - Packages in the Dockerfile are unpinned.
 - flask-practice/ is not in the repo, so this module is log-only.
+
+## Module 76: PodDisruptionBudget and node drain on a 3-node kind cluster
+
+Date: 2026-12-10
+
+What I did:
+- Made a kind cluster named pdb-lab with one control plane and two workers, and a 3-replica nginx Deployment with a readiness probe (pdb-practice/web.yaml, 22 lines). The pods landed 2 on one worker and 1 on the other.
+- Loaded the nginx image into the nodes with kind load docker-image, so the nodes did not have to pull it.
+- Test 1, no budget: drained the worker with 2 pods using kubectl drain --ignore-daemonsets --delete-emptydir-data. Both pods were replaced on the other worker and the third pod was untouched. I did not capture the ready count during this drain, so I did not see whether availability dipped.
+- Test 2, minAvailable 2 (pdb-practice/pdb.yaml, 9 lines): drained the worker holding all 3 pods. The drain evicted one pod, got "Cannot evict pod as it would violate the pod's disruption budget" for the others, and retried every 5 seconds.
+- A ready count printed every second during Test 2 never went below 2, and the drain finished in about 12 seconds.
+- Test 3, minAvailable 3 (applied with kubectl patch, not saved in the file): ALLOWED DISRUPTIONS showed 0. I ran the drain with --timeout=20s. I did not paste its output, but afterwards all 3 pods were unmoved and the node was still SchedulingDisabled.
+- The Codespace disk was 93% full before the lab, so I first cleared Docker build cache (812 MB), pip cache (224 MB) and 5 unused images (about 2.9 GB).
+- Deleted the pdb-lab cluster, switched kubectl back to kind-config, and checked the disk: 7.8 GB free.
+
+What I learned:
+- A drain cordons the node first and then evicts pods one by one through the eviction API, which is the step a PodDisruptionBudget can refuse.
+- ALLOWED DISRUPTIONS is the number to read: ready pods minus minAvailable.
+- With a budget the drain retries until a replacement is Ready, so it is slower but the app keeps its minimum.
+- A failed drain does not undo the cordon: the node stayed SchedulingDisabled until the cluster was deleted.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not capture the ready count in Test 1 and did not paste the drain output in Test 3, so those two results rest on the final pod and node state only.
+- A budget only covers voluntary disruptions such as drains. I did not test a node crash, maxUnavailable, a percentage budget, or a real node upgrade on AKS.
+- One app with one readiness probe on a local kind cluster, no AKS.
+- The saved pdb.yaml says minAvailable 2. The value 3 was applied with kubectl patch and is not in the file.
+- I did not see kind get clusters after deleting pdb-lab; the single node in kubectl get nodes and the freed disk space show it is gone.
