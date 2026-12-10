@@ -2079,3 +2079,33 @@ Problems and limits (honest):
 - A browser request through the Codespaces forwarded port also appeared in the Nginx log. I left those lines out of this log because they contain a public address.
 - I did not try Flask, a real Postgres query, Compose health checks, restart policies, or Nginx retries and load balancing across two app containers.
 - Cleanup was confirmed by compose ps -a being empty, grep -c printing 0 and port 8080 returning 000. The three images stay on the machine.
+
+## Module 74: Docker Compose health checks and start order
+
+Date: 2026-12-10
+
+What I did:
+- Followed up Module 73. Copied app.py and nginx.conf from three-tier-practice/ into a new folder, compose-health-practice/, so the Module 73 files stayed unchanged, and wrote a new compose.yaml (32 lines).
+- The new file gave db a health check (pg_isready -U postgres), gave app a health check (a Python request to its own page, which fails when the database is unreachable) and used depends_on with condition: service_healthy so that app waits for db and web waits for app.
+- docker compose up -d waited about 18.6 seconds: db became healthy first (9.9 s), then app (6.7 s), and web started last (0.4 s). docker compose ps showed db and app as healthy and web as Up with no health state, because web has no health check.
+- curl through Nginx returned "app ok, db reachable" with HTTP 200.
+- Break it on purpose: stopped the db container. docker inspect showed the app container as unhealthy.
+- Started db again. After about 20 seconds db and app were healthy again, and the app showed an uptime of 4 minutes, so it was not restarted.
+- Ran docker compose down and checked that no containers were left, nothing answered on port 8080 (000) and the file line counts were 18, 8 and 32.
+
+What I learned:
+- A health check lets Compose tell "running" from "working". A container can be Up and still unhealthy.
+- depends_on with condition: service_healthy makes docker compose up wait for a dependency to be healthy before starting the next service, so the start order was db, app, web.
+- Compose did not restart the unhealthy container on its own. The app stayed up, its status changed when the database stopped, and it went back to healthy when the database came back.
+- A service without a health check, like web here, shows no health state, and nothing can wait for it with service_healthy.
+- Because the app's health check requests the app's own page, a database failure showed up as an unhealthy app.
+
+Problems and limits (honest):
+- I did not show written predictions before the runs.
+- I did not see the config exit code, and I did not see the compose ps and curl outputs from the moment the database was stopped. Only docker inspect (unhealthy) came from that moment, so the 500 response was not seen in this module's unhealthy phase (it was seen in Module 73).
+- The CREATED column showed "49 minutes ago" next to "Up 24 seconds" and I could not explain it.
+- I did not test a restart policy, start_period, or whether Nginx still routes requests to an unhealthy app.
+- The images are pinned by tag only, and the app's check is a simple Python request, not a real database query.
+- This was done locally in a Codespace, not on a real server, AWS or Azure.
+- I pressed Ctrl+C during a sleep once, which cancelled the wait, so I repeated the break-it step.
+- Cleanup was confirmed by compose ps -a being empty, grep -c printing 0 and port 8080 returning 000.
