@@ -2241,3 +2241,27 @@ Problems and limits (honest):
 - I did not try setting prevent_destroy to false and applying, which is the normal way to remove a guarded resource.
 - Only the built-in terraform_data resource was used, so there was no real resource, provider or remote backend.
 - The saved main.tf keeps prevent_destroy = true, so anyone who applies it and then runs destroy will hit the same error.
+
+## Module 80: Terraform workspaces with separate state for dev and prod
+
+Date: 2026-12-10
+
+What I did:
+- Wrote tf-workspace-practice/main.tf (12 lines): a count of terraform_data resources that is 3 when terraform.workspace is prod and 1 otherwise. I added a .gitignore (4 lines) with an extra terraform.tfstate.d/ line. fmt -check exited 0, init succeeded and the folder started in the default workspace.
+- Created workspaces dev and prod. Listing state in a new, empty workspace said "No state file was found!". After applying, dev held terraform_data.app[0] and prod held 3 entries.
+- Found one terraform.tfstate per workspace, under terraform.tfstate.d/dev/ and terraform.tfstate.d/prod/. The dev one is ignored by line 4 of the .gitignore. After switching back to dev it still held 1 resource, so the prod apply did not touch it.
+- Tried workspace delete dev while it held a resource. It failed with "Workspace is not empty", named terraform_data.app[0] and offered -force. The dev workspace stayed in the list and I did not use -force.
+- Cleaned up by destroying the resources in each workspace and deleting dev and prod from default. workspace list then showed only default and state list showed 0.
+
+What I learned:
+- A workspace gives the same configuration its own state, and terraform.workspace lets the configuration change per workspace (3 copies in prod, 1 in dev).
+- A new workspace starts empty and does not see the state of the other workspaces.
+- Deleting a workspace that still tracks resources is refused, because Terraform would lose track of them. The -force option makes it forget them, which with real resources would leave them running unmanaged.
+- Workspace state files live in terraform.tfstate.d, so that folder needs its own ignore rule in the .gitignore.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not see the dev apply output, the two destroy outputs or the two workspace delete outputs. The end state shows the result: workspace list showed only default and state list showed 0.
+- The default workspace was left with a 181-byte terraform.tfstate that has no resources, and the terraform.tfstate.d folder stayed behind empty. I did not find out why the file was written.
+- I did not try a remote backend, state locking, a tfvars file for each workspace, or separate folders for each environment as an alternative to workspaces.
+- Only the built-in terraform_data resource and local state were used.
