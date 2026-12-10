@@ -2163,3 +2163,29 @@ Problems and limits (honest):
 - One app with one readiness probe on a local kind cluster, no AKS.
 - The saved pdb.yaml says minAvailable 2. The value 3 was applied with kubectl patch and is not in the file.
 - I did not see kind get clusters after deleting pdb-lab; the single node in kubectl get nodes and the freed disk space show it is gone.
+
+## Module 77: Node selectors and pod anti-affinity on a 3-node kind cluster
+
+Date: 2026-12-10
+
+What I did:
+- Made a kind cluster named spread-lab with the same 3-node config as Module 76 (one control plane, two workers), loaded the nginx image into the nodes, and labeled the workers disktype=ssd and disktype=hdd.
+- Test 1: a pod with nodeSelector disktype ssd ran on the worker labeled ssd (affinity-practice/selector.yaml, 21 lines, which also holds Test 2's pod).
+- Test 2: a pod with nodeSelector disktype nvme stayed Pending. The event said "0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector".
+- Relabeled the second worker to disktype=nvme with --overwrite. The same pod (same name, 6 minutes old) was scheduled on that worker within 8 seconds, with no recreate.
+- Test 3: a 3-replica Deployment with a required podAntiAffinity on the hostname (anti.yaml, 24 lines). Two pods ran, one on each worker, and the third stayed Pending for about 3 minutes. The event said "1 node(s) had untolerated taint(s), 2 node(s) didn't match pod anti-affinity rules".
+- Test 3b: the same idea with a preferred rule (anti-soft.yaml, 26 lines). All 3 pods ran, 2 on one worker and 1 on the other.
+- Deleted the spread-lab cluster, switched kubectl back to kind-config, and checked: only the config cluster is left and the disk has 7.8 GB free.
+
+What I learned:
+- A nodeSelector only allows nodes with a matching label, and the scheduler retries Pending pods by itself when a label changes.
+- A required anti-affinity rule on the hostname allows one pod per eligible node, so extra replicas stay Pending. A preferred rule only tilts the choice and still places every pod.
+- The FailedScheduling event gives a reason for each group of nodes, so it shows the tainted control plane ruled out separately from the workers.
+- A 3-node kind cluster has only 2 usable nodes for these pods, because the control plane is tainted.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not see the output of kind load docker-image; the pods started without an image pull error, so it probably worked.
+- I did not try nodeAffinity itself (matchExpressions, required or preferred), topologySpreadConstraints, zones, or tolerations combined with a selector.
+- Each test ran once. I did not vary the weight of the preferred rule, so the 2 and 1 split is one result, not a rule.
+- Single local cluster, no AKS, and no node failure or new node that would let the Pending pod run.
