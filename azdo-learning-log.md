@@ -2189,3 +2189,30 @@ Problems and limits (honest):
 - I did not try nodeAffinity itself (matchExpressions, required or preferred), topologySpreadConstraints, zones, or tolerations combined with a selector.
 - Each test ran once. I did not vary the weight of the preferred rule, so the 2 and 1 split is one result, not a rule.
 - Single local cluster, no AKS, and no node failure or new node that would let the Pending pod run.
+
+## Module 78: Terraform count versus for_each and variable validation
+
+Date: 2026-12-10
+
+What I did:
+- Installed Terraform v1.17.3 by downloading the zip from releases.hashicorp.com and installing the binary to /usr/local/bin with sudo -n. I did not see the output of the checksum check, and I did not verify the GPG signature.
+- Wrote tf-foreach-practice/main.tf (28 lines) with a names list, an env variable with a validation rule, the same three resources built with count and with for_each, and an output. It uses only the built-in terraform_data resource, with triggers_replace so a changed value forces a replacement. fmt -check exited 0, and init and validate succeeded.
+- Applied it. The state held six entries: by_count[0], [1] and [2], and by_key for app, cache and db.
+- Planned with db removed from the middle of the list. The count copies planned to replace by_count[1] (db to cache) and destroy by_count[2]. The for_each copies planned to destroy only by_key["db"]. The summary was 1 to add, 0 to change, 3 to destroy.
+- Planned with env=staging. Terraform refreshed the state and then failed with Invalid value for variable and my message, env must be dev, test or prod. The state still had six entries.
+- Found that terraform.tfstate was not ignored in the new folder: git check-ignore printed nothing and git status listed it. Added tf-foreach-practice/.gitignore (3 lines) and checked that the state file is now ignored.
+- Destroyed the six entries (state list showed 0) and deleted the scratch download folder. Terraform stays installed.
+
+What I learned:
+- count identifies resources by position, so removing a middle item shifts the rest and replaces a resource that did not need to change. for_each identifies them by key, so only the removed key is destroyed.
+- A validation block stops the plan with the message I wrote and does not change the state.
+- The plan gives the reason for each destroy, for example that index 2 is out of range for count or that a key is not in the for_each map.
+- Piping a plan through grep only showed some lines until I added -no-color, so a script that reads plan output should turn colour off.
+- A new Terraform folder needs a git check-ignore check before git add, because a state file can be untracked without being ignored.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not see the checksum output or the Apply complete line (my tail cut it off). The six state entries show that the apply worked.
+- I did not try lifecycle rules such as prevent_destroy and create_before_destroy, workspaces, a remote backend with locking, a map of objects in for_each, or terraform import into a for_each key.
+- Only the built-in terraform_data resource was used, so there were no real Azure resources or providers.
+- Terraform is installed outside the repo, so a Codespace rebuild removes it.
