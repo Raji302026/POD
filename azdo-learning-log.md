@@ -2109,3 +2109,29 @@ Problems and limits (honest):
 - This was done locally in a Codespace, not on a real server, AWS or Azure.
 - I pressed Ctrl+C during a sleep once, which cancelled the wait, so I repeated the break-it step.
 - Cleanup was confirmed by compose ps -a being empty, grep -c printing 0 and port 8080 returning 000.
+## Module 75: A Flask and Postgres lab blocked by the container network
+
+Date: 2026-12-10
+
+What I did:
+- Wrote a Flask app with a Postgres hit counter and a health route (27 lines), a Dockerfile (8 lines), an Nginx config (8 lines) and a compose file (24 lines) in flask-practice/.
+- Checked the compose file with docker compose config -q; it exited 0.
+- Ran docker compose up -d --build; the build failed after 105 seconds because pip could not reach pypi.org (5 retries of 15 seconds, then "No matching distribution found for flask").
+- Checked from the Codespace: curl -sI https://pypi.org/simple/flask/ returned HTTP/2 200.
+- Ran a Python urlopen to PyPI inside a container on the default network: it failed with "The handshake operation timed out".
+- Ran the same test with --network host: the same failure, so Docker's bridge network is not the cause.
+- Stopped trying workarounds and checked that nothing was left running: no containers, and port 8080 returned 000.
+- Kept flask-practice/ untracked and did not commit it, because the code never ran.
+
+What I learned:
+- A working curl on the host does not prove a container can reach the same site.
+- A build that fails on pip points at the network, not at the Flask code.
+- Running the same request on the default and host networks separates a Docker network problem from a wider one.
+- A pip timeout shows as repeated retries and then "No matching distribution", which looks like a missing package but is a connection failure.
+
+Problems and limits (honest):
+- The cause is unexplained: curl works on the host, but Python's secure handshake times out in containers.
+- I did not write predictions before the build. I did not try another base image, a mirror, a proxy, an MTU change or building outside the Codespace.
+- The Flask code, the hits table and the 500 on a database failure never ran, so none of it is tested.
+- Packages in the Dockerfile are unpinned.
+- flask-practice/ is not in the repo, so this module is log-only.
