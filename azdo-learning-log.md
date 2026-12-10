@@ -2049,3 +2049,33 @@ Problems and limits (honest):
 - I did not test set -u, trap or || true in the workflow, or what the Azure DevOps Bash task does with these options. The Azure DevOps behavior is still untested.
 - The two runs stay in the Actions history, and I did not delete them.
 - The lab branch and its two commits were deleted, so the only saved copy of the workflow is the file in actions-practice/.
+
+## Module 73: A local 3-tier app with Docker Compose (500, 502 and 504)
+
+Date: 2026-12-10
+
+What I did:
+- Wrote three-tier-practice/ with app.py (a small Python standard-library app standing in for Flask, 18 lines), nginx.conf (a reverse proxy to app:8000 with proxy_connect_timeout 5s and proxy_read_timeout 3s, 8 lines) and compose.yaml (web nginx:1.27-alpine, app python:3-slim, db postgres:16-alpine with trust authentication and no published port, 20 lines).
+- docker compose config -q returned exit code 0 and docker compose up -d started all three services. Only web published a port (8080). The database showed 5432/tcp without a host address.
+- Healthy: curl through Nginx returned "app ok, db reachable" with HTTP 200.
+- Stopped the db container: the app answered "app up, db NOT reachable" with HTTP 500, and Nginx passed it on.
+- Reproduced 504 twice. A /slow request (the app sleeps 10 seconds, Nginx waits 3) gave the log line "upstream timed out (110) while reading response header". With the app container stopped, the request returned 504 after 5.0 seconds, and the log said "upstream timed out (110) while connecting to upstream".
+- My prediction for the stopped app was 502, and it was wrong. A stopped container's address does not answer, so Nginx waited for the connect timeout.
+- Break it on purpose for a real 502: with the app running I changed proxy_pass to app:9999 and restarted web. curl returned HTTP 502 in 0.013 seconds and the log said "connect() failed (111: Connection refused) while connecting to upstream". I changed it back to app:8000 and the request returned HTTP 200 again.
+- Ran docker compose down and checked that no containers were left, nothing answered on port 8080 (000) and the file line counts were 18, 8 and 20.
+
+What I learned:
+- 500, 502 and 504 point at different layers. Here 500 came from the app (database unreachable), 502 meant Nginx could not get an answer from the app (connection refused), and 504 meant Nginx waited too long, either to connect or to read the reply.
+- The Nginx error log gives the real reason (connection refused, timed out while connecting, timed out while reading), so it should be read before changing anything.
+- A stopped container gave a 504 after the connect timeout, not a 502, because nothing answered at its address. A refused connection gives a fast 502.
+- The timeouts in nginx.conf set how long a request waits: 5 seconds to connect and 3 seconds to read here.
+- In Compose, services reach each other by service name (app, db), and only the web service published a port, so the database was not reachable from outside.
+
+Problems and limits (honest):
+- I did not show written predictions before the runs.
+- I did not see the output or timing of the /slow request itself, only its Nginx log lines.
+- The app is a standard-library stand-in for Flask and handles one request at a time. The database check was only a TCP connection, not a real query, and there was no RDS, load balancer, security group or AWS at all.
+- The images are pinned by tag only (nginx:1.27-alpine, python:3-slim, postgres:16-alpine), not by digest.
+- A browser request through the Codespaces forwarded port also appeared in the Nginx log. I left those lines out of this log because they contain a public address.
+- I did not try Flask, a real Postgres query, Compose health checks, restart policies, or Nginx retries and load balancing across two app containers.
+- Cleanup was confirmed by compose ps -a being empty, grep -c printing 0 and port 8080 returning 000. The three images stay on the machine.
