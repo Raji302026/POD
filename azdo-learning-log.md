@@ -2216,3 +2216,28 @@ Problems and limits (honest):
 - I did not try lifecycle rules such as prevent_destroy and create_before_destroy, workspaces, a remote backend with locking, a map of objects in for_each, or terraform import into a for_each key.
 - Only the built-in terraform_data resource was used, so there were no real Azure resources or providers.
 - Terraform is installed outside the repo, so a Codespace rebuild removes it.
+
+## Module 79: Terraform lifecycle rules prevent_destroy and ignore_changes
+
+Date: 2026-12-10
+
+What I did:
+- Wrote tf-lifecycle-practice/main.tf (24 lines) with three terraform_data resources that share one input variable: guarded (prevent_destroy true), ignored (ignore_changes on input) and plain. I added a .gitignore (3 lines) first and checked that the state file is ignored. fmt -check exited 0 and init succeeded.
+- Applied it: 3 added, and the state held three entries.
+- Planned with msg=v2. The guarded and plain resources were updated in place and the ignored one did not appear. The summary was 0 to add, 2 to change, 0 to destroy.
+- Ran destroy. It failed with "Instance cannot be destroyed", naming terraform_data.guarded and lifecycle.prevent_destroy. All 3 resources were still in state afterwards, so the unprotected ones were not destroyed either.
+- Applied with msg=v2: 2 changed. The state showed input v2 for guarded and plain but v1 for ignored.
+- Cleaned up with terraform state rm on the guarded entry, and then destroy removed the other 2 (state list showed 0). The saved main.tf still has prevent_destroy = true.
+
+What I learned:
+- prevent_destroy blocks a destroy but not an in-place update, and a destroy that includes a guarded resource fails as a whole before anything is destroyed.
+- ignore_changes makes Terraform skip an attribute, so the state kept v1 while the config said v2. That difference stays hidden.
+- To remove a guarded resource I can set prevent_destroy to false and apply, or make Terraform forget it with state rm. I only used state rm.
+- With a real resource, state rm would leave the real object running without Terraform managing it. Here it was only a local entry.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not try create_before_destroy, replace_triggered_by, precondition and postcondition blocks, or ignore_changes = all.
+- I did not try setting prevent_destroy to false and applying, which is the normal way to remove a guarded resource.
+- Only the built-in terraform_data resource was used, so there was no real resource, provider or remote backend.
+- The saved main.tf keeps prevent_destroy = true, so anyone who applies it and then runs destroy will hit the same error.
