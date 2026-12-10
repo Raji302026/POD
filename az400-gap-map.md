@@ -11,7 +11,7 @@ Marks are based on files in this repo. "Practiced" means a lab or workflow exist
 - Environments, approvals and deployment strategies (deploy-canary workflow, azure-pipelines-canary.yml)
 - Identity (OIDC claims workflow)
 - Variables and secrets (vars-and-secrets workflow)
-- Infrastructure as code (Terraform modules, state, import; Bicep checks)
+- Infrastructure as code (Terraform modules, state, import, count versus for_each, variable validation; Bicep checks; lifecycle rules, workspaces and a remote backend not tried)
 - Containers and Kubernetes (Helm, init containers and sidecars, kubectl debug with ephemeral containers, probes (readiness, liveness and startup, exec probes only), taints and tolerations, affinity, PDB, quotas, Services and DNS (headless per-pod names, ClusterIP, ExternalName; tested with busybox only), etcd health and snapshot (kind, read-only, no restore), network policy, PV/PVC, debugging)
 - Observability (Prometheus, Alertmanager, Grafana, KQL queries)
 - Metrics and incident process (DORA script, blameless postmortem)
