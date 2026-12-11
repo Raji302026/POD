@@ -2357,3 +2357,26 @@ Problems and limits (honest):
 - My timing prediction was wrong: I expected the high-priority pod to be Running after 15 seconds, but it waited for the evicted pods to finish terminating.
 - Single-node kind cluster only. I did not test several nodes, PodDisruptionBudgets together with preemption, or system-cluster-critical pods.
 - I ran the last test as a doubled paste with Ctrl-C presses, so that output was messy, but the final state was clear.
+
+## Module 85: Terraform create_before_destroy
+
+Date: 2026-12-11
+
+What I did:
+- Wrote a Terraform folder with three terraform_data resources: one with the default replacement, one with create_before_destroy, and one with create_before_destroy whose create step fails if a fixed file name already exists.
+- Applied release v1, changed it to v2 and watched the fixed-name resource fail, leaving a tainted object and deposed objects in the state.
+- Removed the file that caused the clash and applied again, then changed to v3 and read the order of Creating and Destroying in the apply output.
+- Destroyed everything at the end. The state, order.log and slot.txt are ignored by git.
+
+What I learned:
+- With the default, Terraform destroys the old object first and then creates the new one (plain: Destroying, then Creating). With create_before_destroy it creates the new one first and then destroys the old one, which is listed as a deposed object (cbd and named).
+- If the new object cannot be created, for example because a fixed name is already taken, the replacement fails: the old object is kept as deposed and the new one is tainted. I ran it four times and ended with 1 tainted and 4 deposed objects until I removed the clash.
+- So resources with create_before_destroy need names that differ per version, otherwise the new object collides with the old one.
+- In my runs the destroy-time local-exec commands wrote to order.log for the default resource but not for objects destroyed after a create_before_destroy replacement (cbd and named). I did not find out why.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- My prediction that the destroy step would delete slot.txt was wrong, because that step did not run for the old objects.
+- The apply that removed the leftovers said 2 destroyed while the plan said 5, and I could not explain the difference.
+- I ran the v2 test several times by accident, so the output I saw was from the third or fourth run, not the first.
+- terraform_data with local-exec only, no real cloud resource. I did not try force-unlock or a remote backend.
