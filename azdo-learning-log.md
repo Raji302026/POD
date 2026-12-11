@@ -2314,3 +2314,24 @@ Problems and limits (honest):
 - I only used server v1.37.0 and did not check whether the feature is on by default there or still beta. Kubernetes 1.38 was not released yet, so I did not test it.
 - I did not see the docker start output either time. After the second start, the first kubectl command printed a TLS handshake timeout and the next ones worked.
 - No AKS cluster was used, so none of the AKS announcements I read about were tested.
+
+## Module 83: Reading TCP traffic with tcpdump
+
+Date: 2026-12-11
+
+What I did:
+- Installed tcpdump 4.99.4 in the Codespace and captured traffic on the loopback interface only, using a Python test web server on port 8081 and fake values.
+- Captured a connection to a closed port, then to an open port, then a request with a made-up header.
+- Ran each capture and its curl in the same paste, because a short timeout ends tcpdump before a later paste.
+
+What I learned:
+- A closed port answers a SYN with an instant reset: [S] then [R.] 14 microseconds apart, and curl exited with code 7.
+- An open port shows the handshake ([S], [S.], [.]), then [P.] packets for the request (77 bytes) and the response (185 bytes of headers, 10 bytes of body), then [F.] from both sides. My capture had 12 packets.
+- The server sent the first [F.], after it had sent the whole response.
+- tcpdump -A showed the GET line, the Host header and my fake X-Fake-Token header in plain text. A real token must never go over plain HTTP.
+
+Problems and limits (honest):
+- I did not write down predictions before the captures.
+- Loopback only: I did not capture real network traffic, HTTPS or traffic between machines, so I saw no packet loss or retransmits.
+- My first capture attempts showed 0 packets because the timeout ended before the curl ran. I fixed it by putting the capture and the curl in one paste.
+- I did not save any capture files in the repo, and I did not inspect the raw packet bytes beyond the readable text.
