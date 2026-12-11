@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: high-pod
+  namespace: prio-lab
+spec:
+  priorityClassName: lab-high
+  containers:
+  - name: sleeper
+    image: busybox:1.37.0
+    command: ["sleep", "3600"]
+    resources:
+      requests:
+        cpu: 400m

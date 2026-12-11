@@ -2335,3 +2335,25 @@ Problems and limits (honest):
 - Loopback only: I did not capture real network traffic, HTTPS or traffic between machines, so I saw no packet loss or retransmits.
 - My first capture attempts showed 0 packets because the timeout ended before the curl ran. I fixed it by putting the capture and the curl in one paste.
 - I did not save any capture files in the repo, and I did not inspect the raw packet bytes beyond the readable text.
+
+## Module 84: PriorityClass and preemption
+
+Date: 2026-12-11
+
+What I did:
+- Created three PriorityClasses on the kind cluster (lab-low 100, lab-high 100000, lab-high-never 100000 with preemptionPolicy Never) and a namespace prio-lab.
+- Filled the node with 4 low-priority pods (200m CPU each, node requests 1850m of 2000m), then created a high-priority pod asking for 400m CPU.
+- Deleted the high-priority pod, then created a pod with preemptionPolicy Never and the same priority number.
+- Removed the namespace and the three PriorityClasses at the end and saved the manifests in prio-practice/.
+
+What I learned:
+- A higher-priority pod that does not fit makes the scheduler evict lower-priority pods on the node. Two of my four low-priority pods got Preempted events, and the Deployment's replacements stayed Pending.
+- Preemption is not instant. The victims stay Terminating for their grace period (sleep as PID 1 ignores SIGTERM, so about 30 seconds), and the high-priority pod stayed Pending until they were gone. Node CPU requests still counted them.
+- With preemptionPolicy Never the pod has the same priority number but evicts nothing. It stayed Pending and the event said "preemption: not eligible due to preemptionPolicy=Never".
+- When the high-priority pod was deleted, the two Pending low pods were scheduled again and all four were Running.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- My timing prediction was wrong: I expected the high-priority pod to be Running after 15 seconds, but it waited for the evicted pods to finish terminating.
+- Single-node kind cluster only. I did not test several nodes, PodDisruptionBudgets together with preemption, or system-cluster-critical pods.
+- I ran the last test as a doubled paste with Ctrl-C presses, so that output was messy, but the final state was clear.
