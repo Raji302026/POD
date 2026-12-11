@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: low-app
+  namespace: prio-lab
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: low-app
+  template:
+    metadata:
+      labels:
+        app: low-app
+    spec:
+      priorityClassName: lab-low
+      containers:
+      - name: sleeper
+        image: busybox:1.37.0
+        command: ["sleep", "3600"]
+        resources:
+          requests:
+            cpu: 200m
