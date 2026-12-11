@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: toobig
+spec:
+  resources:
+    limits:
+      cpu: 400m
+  containers:
+  - name: a
+    image: busybox:1.37.0
+    command: ["sleep", "3600"]
+    resources:
+      limits:
+        cpu: 500m

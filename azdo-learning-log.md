@@ -2289,3 +2289,28 @@ Problems and limits (honest):
 - I ran the lock test once and did not time how long the second command took to fail.
 - Only the built-in terraform_data resource with a local-exec sleep was used, so there were no real resources.
 - I did not open .terraform/terraform.tfstate. I believe it holds the backend settings, but I did not check.
+
+## Module 82: Pod-level resources for two containers in one pod
+
+Date: 2026-12-11
+
+What I did:
+- Read about Kubernetes 1.38 (scheduled for December 16) and picked pod-level resources to try. On the v1.37.0 kind cluster, kubectl explain pod.spec.resources showed a resources field described as the total CPU and memory required by all containers in the pod.
+- The cluster container had stopped (connection refused). I restarted it with docker start and refreshed the kubeconfig with kind export kubeconfig. The node showed Ready and the kube-system pods were Running, with higher restart counts from the restart.
+- Applied plres-practice/shared.yaml (19 lines) in namespace plres-lab: a pod with requests 200m and 128Mi and limits 400m and 256Mi on spec.resources, and two busybox containers with no resources of their own. It was accepted and both containers ran (2/2) after about 25 seconds.
+- The QoS class was Burstable. The node's pod table showed one row for the pod with 200m and 400m CPU and 128Mi and 256Mi memory, so the pod-level numbers were counted once.
+- Applied plres-practice/bad.yaml (15 lines), where a container limit of 500m is above the pod limit of 400m. It was rejected with "must be less than or equal to pod limits of 400m" and a second error about spec.resources.requests.
+- Deleted the namespace. The cluster container stopped again during the cleanup, so the first check failed. Once it answered, the namespace showed NotFound and the node listed no pods from it.
+
+What I learned:
+- spec.resources sets one request and limit budget for the whole pod, and the scheduler counted it once, not once per container.
+- The pod was Burstable even though neither container had resources of its own, so the QoS class came from the pod-level values.
+- A container limit above the pod-level limit is rejected when the pod is created.
+- A kind cluster container stops when the Codespace stops or idles. docker start and kind export kubeconfig brought the same cluster back, with its 28-day-old node.
+
+Problems and limits (honest):
+- I did not write down predictions before the tests.
+- I did not test two containers competing for the shared CPU budget, a memory limit kill, per-container requests together with pod-level ones, or resizing a running pod.
+- I only used server v1.37.0 and did not check whether the feature is on by default there or still beta. Kubernetes 1.38 was not released yet, so I did not test it.
+- I did not see the docker start output either time. After the second start, the first kubectl command printed a TLS handshake timeout and the next ones worked.
+- No AKS cluster was used, so none of the AKS announcements I read about were tested.
